@@ -69,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lastLinkHandled = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Before anything asks for a permission: a changed signing team invalidates the old grants.
+        SigningMigration.runIfNeeded(isFreshInstall: !LaunchState.hasCompletedOnboarding && LaunchState.lastWhatsNewVersionSeen.isEmpty)
         SettingsWindowController.shared.install(model: model, updater: updater)
         // A widget click launches the app with a link to handle, not to show a window for.
         let isDefaultLaunch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
