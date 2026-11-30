@@ -32,6 +32,8 @@ CASK_NAME="calwidget"
 # (the same profile Dynamic Notch uses, since both apps ship under the same team)
 TEAM_ID="${TEAM_ID:-FKAWU8PYZU}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-dynamicnotch-notary}"
+# SKIP_NOTARIZE=1 ships a Developer ID signed build without Apple notarization.
+SKIP_NOTARIZE="${SKIP_NOTARIZE:-0}"
 EXPORT_PATH="/tmp/${APP_NAME}-${VERSION}-export"
 EXPORT_OPTIONS="/tmp/${APP_NAME}-${VERSION}-ExportOptions.plist"
 
@@ -65,12 +67,14 @@ if [ -z "$SIGN_IDENTITY" ]; then
 fi
 echo "  signing identity: $SIGN_IDENTITY"
 
-if ! xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" &>/dev/null; then
+if [ "$SKIP_NOTARIZE" = "1" ]; then
+    echo "  notarization: skipped (SKIP_NOTARIZE=1)"
+elif ! xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" &>/dev/null; then
     echo "Error: notarytool keychain profile '${NOTARY_PROFILE}' is missing or invalid."
     echo "Run: xcrun notarytool store-credentials ${NOTARY_PROFILE} --apple-id <id> --team-id ${TEAM_ID} --password <app-specific password>"
     exit 1
 fi
-echo "  notary profile: $NOTARY_PROFILE"
+[ "$SKIP_NOTARIZE" = "1" ] || echo "  notary profile: $NOTARY_PROFILE"
 
 SPARKLE_BIN=$(find ~/Library/Developer/Xcode/DerivedData/CalWidget-*/SourcePackages/artifacts -name "sign_update" -path "*/sparkle/Sparkle/bin/*" -not -path "*old_dsa_scripts*" 2>/dev/null | head -1)
 if [ -z "$SPARKLE_BIN" ]; then
@@ -223,6 +227,7 @@ echo "  No profile or restricted entitlements"
 # ── Notarize + staple the app ────────────────────────────────────────────────
 
 echo ""
+if [ "$SKIP_NOTARIZE" != "1" ]; then
 echo "→ Notarizing app (waits for Apple, usually a few minutes)..."
 NOTARY_ZIP="/tmp/${APP_NAME}-${VERSION}-notarize.zip"
 rm -f "$NOTARY_ZIP"
@@ -232,6 +237,7 @@ rm -f "$NOTARY_ZIP"
 xcrun stapler staple "$APP_PATH"
 xcrun stapler validate "$APP_PATH"
 spctl --assess --type execute --verbose=2 "$APP_PATH"
+fi
 
 # ── DMG ──────────────────────────────────────────────────────────────────────
 
@@ -262,11 +268,13 @@ fi
 echo "  Created: $DMG_PATH ($(du -sh "$DMG_PATH" | cut -f1))"
 
 echo ""
-echo "→ Signing and notarizing DMG..."
+echo "→ Signing DMG..."
 codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG_PATH"
-xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
-xcrun stapler staple "$DMG_PATH"
-xcrun stapler validate "$DMG_PATH"
+if [ "$SKIP_NOTARIZE" != "1" ]; then
+    xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$DMG_PATH"
+    xcrun stapler validate "$DMG_PATH"
+fi
 
 # ── Sparkle signing ───────────────────────────────────────────────────────────
 
