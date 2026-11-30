@@ -24,5 +24,19 @@
         type="application/octet-stream"/>
     </item>
 
+
+    <item>
+      <title>Version 27.0.1</title>
+      <pubDate>Mon, 30 Nov 2026 06:51:56 +0000</pubDate>
+      <sparkle:version>202611301949</sparkle:version>
+      <sparkle:shortVersionString>27.0.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <enclosure
+        url="https://github.com/Hitjack007/CalWidget/releases/download/v27.0.1/CalWidget-27.0.1.dmg"
+        sparkle:edSignature="GNggVpy/y3BK2vFdsYkzPp1GIaevLbzFklQHKv5d+Kjo30E9LNjq3u878/oBTEwHZukfUqFJ2SEL9dVrCE04Aw=="
+        length="3502279"
+        type="application/octet-stream"/>
+    </item>
+
   </channel>
 </rss>
